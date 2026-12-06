@@ -240,6 +240,14 @@ export interface ReviewDetail {
    */
   split_summary: SplitSummary | null;
   /**
+   * The workbook integrity review, shown just before the cost and downloadable as
+   * Excel_Anomaly_Review.xlsx. Unscored.
+   *
+   * Optional for the same reason as `gaps`: a record stored before it existed,
+   * or an API deployed before it, does not send the key at all.
+   */
+  integrity?: IntegrityReview | null;
+  /**
    * Checks the review could not establish either way.
    *
    * Optional because the field is not in every response the deployed API
@@ -268,6 +276,106 @@ export interface ReviewDetail {
    * cannot recover from.
    */
   not_yet_run: string[];
+}
+
+/* -------------------------------------------------------------------------- */
+/*  The workbook integrity review                                             */
+/* -------------------------------------------------------------------------- */
+
+export type IntegritySeverity = 'critical' | 'high' | 'medium' | 'low';
+export type IntegrityConfidence = 'high' | 'medium' | 'low';
+export type IntegrityFindingType = 'confirmed_error' | 'probable_error' | 'potential_anomaly';
+export type IntegrityTheme =
+  'formulas' | 'hardcoded' | 'numerical' | 'completeness' | 'reconciliation' | 'structure';
+
+/** One row of the annexure: a cell or range and exactly what is wrong with it. */
+export interface IntegrityException {
+  observation_no: number;
+  theme: IntegrityTheme;
+  category: string;
+  sheet: string;
+  /** Compressed cell list, e.g. "D10, D14:D20". */
+  cells: string;
+  instances: number;
+  field: string;
+  description: string;
+  expected: string;
+  actual: string;
+  impact: string;
+  /** Decimal as a string; null when no amount can be put on it. */
+  impact_amount: string | null;
+  severity: IntegritySeverity;
+  confidence: IntegrityConfidence;
+  finding_type: IntegrityFindingType;
+  action: string;
+}
+
+/** One executive observation: a theme, with the exceptions filed under it. */
+export interface IntegrityObservation {
+  number: number;
+  theme: IntegrityTheme;
+  title: string;
+  description: string;
+  instances: number;
+  exceptions: number;
+  sheets: string[];
+  implication: string;
+  severity: IntegritySeverity;
+}
+
+/** A reconciliation the review already performed, carried rather than recomputed. */
+export interface IntegrityReconciliationLine {
+  source: string;
+  sheet: string;
+  cell: string;
+  label: string;
+  stated: string | null;
+  recomputed: string | null;
+  difference: string | null;
+  agrees: boolean | null;
+}
+
+export interface IntegritySheetCoverage {
+  sheet: string;
+  hidden: boolean;
+  rows: number;
+  columns: number;
+  formula_cells: number | null;
+  tables: number;
+  record_rows: number;
+  notes: string[];
+}
+
+export interface IntegrityTestCoverage {
+  test: string;
+  ran: boolean;
+  note: string;
+}
+
+export interface IntegrityAssessment {
+  observations: number;
+  exceptions: number;
+  instances: number;
+  by_severity: Partial<Record<IntegritySeverity, number>>;
+  by_finding_type: Partial<Record<IntegrityFindingType, number>>;
+  top_sheets: string[];
+  formula_inconsistencies: string[];
+  hardcoded_overrides: string[];
+  reconciliation_differences: string[];
+  systematic: string[];
+  conclusion: string;
+  priority_actions: string[];
+  limitations: string[];
+}
+
+export interface IntegrityReview {
+  observations: IntegrityObservation[];
+  exceptions: IntegrityException[];
+  reconciliation: IntegrityReconciliationLine[];
+  sheets: IntegritySheetCoverage[];
+  tests: IntegrityTestCoverage[];
+  assessment: IntegrityAssessment;
+  formulas_inspected: boolean;
 }
 
 /* -------------------------------------------------------------------------- */

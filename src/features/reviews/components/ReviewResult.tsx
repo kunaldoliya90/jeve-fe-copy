@@ -38,6 +38,7 @@ import { EntryHeader } from './EntryHeader';
 import { EntryRecalculation } from './EntryRecalculation';
 import { EvidenceRegister } from './EvidenceRegister';
 import { TestedParameters } from './TestedParameters';
+import { WorkbookIntegrity } from './WorkbookIntegrity';
 
 interface ReviewResultProps {
   review: ReviewDetail;
@@ -78,9 +79,12 @@ export function ReviewResult({ review }: ReviewResultProps) {
   // produced again at all. Claimed ahead of the cost on purpose — a reader
   // wants the arithmetic before the metered total of producing it.
   const entryRecalcIndex = review.recalculation ? number() : 0;
+  // A forensic read of the workbook itself, unscored. Ahead of the cost, on the
+  // user's instruction (2026-12-06): the findings come before what producing
+  // them cost.
+  const integrityIndex = review.integrity ? number() : 0;
   // Always present, so it is the number that moves with everything above it:
-  // 6 on a report carrying a register, parameters and a recalculation, lower
-  // on one that is missing any of them.
+  // 7 on a report carrying every section, lower on one that is missing any.
   const costIndex = number();
 
   return (
@@ -117,12 +121,22 @@ export function ReviewResult({ review }: ReviewResultProps) {
         </Reveal>
       ) : null}
 
-      <Reveal index={6}>
+      {review.integrity ? (
+        <Reveal index={6}>
+          <WorkbookIntegrity
+            reviewId={review.review_id}
+            integrity={review.integrity}
+            index={integrityIndex}
+          />
+        </Reveal>
+      ) : null}
+
+      <Reveal index={7}>
         <CostBreakdown review={review} index={costIndex} />
       </Reveal>
 
       {review.not_yet_run.length > 0 ? (
-        <Reveal index={7}>
+        <Reveal index={8}>
           <NotYetRun items={review.not_yet_run} />
         </Reveal>
       ) : null}
