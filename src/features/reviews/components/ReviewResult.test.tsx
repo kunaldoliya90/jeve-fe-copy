@@ -3,6 +3,7 @@ import { describe, expect, it } from 'vitest';
 import { renderWithProviders, screen, within } from '@/testing/test-utils';
 
 import type { AreaView, CheckView, EntryRecalculation, EvidenceView, ReviewDetail } from '../types';
+import { integrity } from './integrity.fixture';
 import { ReviewResult } from './ReviewResult';
 
 function review(overrides: Partial<ReviewDetail> = {}): ReviewDetail {
@@ -252,6 +253,28 @@ describe('the numbered spine', () => {
     expect(screen.getByRole('region', { name: /^5 What this review cost/ })).toBeInTheDocument();
   });
 
+  it('puts the workbook integrity review after the recalculation and before the cost', () => {
+    renderWithProviders(
+      <ReviewResult
+        review={review({ areas: [area()], recalculation: rebuild(), integrity: integrity() })}
+      />,
+    );
+
+    const names = screen
+      .getAllByRole('region')
+      .map((region) =>
+        region.ownerDocument.getElementById(region.getAttribute('aria-labelledby') ?? ''),
+      )
+      .map((heading) => heading?.textContent.trim() ?? '')
+      // Lettered blocks are regions too; only the numbered sections make the spine.
+      .filter((name) => /^\d+\s/.test(name));
+    expect(names.slice(-3)).toEqual([
+      expect.stringMatching(/^4 The posted amount, rebuilt from its inputs/),
+      expect.stringMatching(/^5 Workbook integrity review/),
+      expect.stringMatching(/^6 What this review cost/),
+    ]);
+  });
+
   /**
    * The numbers are how one person says "look at four" to another, so a report
    * whose sections run 3, 5, 6 reads as one with a section missing.
@@ -265,7 +288,11 @@ describe('the numbered spine', () => {
     ['nothing conditional present', review()],
     ['an evidence register only', review({ evidence: [evidence()] })],
     ['a rebuilt entry only', review({ recalculation: rebuild() })],
-    ['all of them', review({ evidence: [evidence()], recalculation: rebuild() })],
+    ['an integrity review only', review({ integrity: integrity() })],
+    [
+      'all of them',
+      review({ evidence: [evidence()], recalculation: rebuild(), integrity: integrity() }),
+    ],
   ])('numbers the sections 1 upwards with no gaps, given %s', (_case, detail) => {
     renderWithProviders(<ReviewResult review={detail} />);
 

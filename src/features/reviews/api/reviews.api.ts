@@ -97,6 +97,11 @@ export function workbookUrl(reviewId: string): string {
   return `${env.VITE_API_BASE_URL}${BASE}${reviewId}/workbook/`;
 }
 
+/** The workbook integrity review as Excel_Anomaly_Review.xlsx, built from the stored record. */
+export function integrityWorkbookUrl(reviewId: string): string {
+  return `${env.VITE_API_BASE_URL}${BASE}${reviewId}/integrity/workbook/`;
+}
+
 export function listJeTypes(): Promise<JETypeView[]> {
   return http.get<JETypeView[]>('/jeve/je-types/');
 }
